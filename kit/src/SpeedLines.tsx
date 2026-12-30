@@ -40,7 +40,7 @@ export const SpeedLines: React.FC<{ bursts: Burst[] }> = ({ bursts }) => {
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-        <path d={paths.join(' ')} fill="#ffffff" fillOpacity={0.82 * fade} />
+        <path d={paths.join(' ')} fill="#ffffff" fillOpacity={0.56 * fade} />
       </svg>
     </AbsoluteFill>
   );

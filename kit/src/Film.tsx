@@ -30,7 +30,7 @@ export function loadFonts() {
   return fontsReady;
 }
 
-export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, captions, audio, thumbCam }) => {
+export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, captions, audio, thumbCam, cadence }) => {
   const film = FILMS.find((f) => f.id === id);
   if (!film) throw new Error(`No film "${id}" in src/films/index.ts`);
   // a thumbnail's own camera ({ pos, tgt, fov }), read by an engine's renderShot if it supports one
@@ -41,9 +41,12 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
   const [engine, setEngine] = useState<FilmEngine | null>(null);
   const [init] = useState(() => delayRender(`Building ${id}`));
   const first = useRef(true);
+  const lastDrawn = useRef<number>(-1);
+  const step = Math.max(1, Number(cadence ?? 1));
 
   useEffect(() => {
     let e: FilmEngine | null = null;
+    lastDrawn.current = -1;
     loadFonts()
       .then(() => film.create(canvas.current!, { width, height, scale }))
       .then((x) => {
@@ -58,7 +61,11 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
     if (!engine) return;
     const h = delayRender(`frame ${frame}`);
     try {
-      engine.frame(frame / fps, fps, quality);
+      const snapped = step > 1 ? Math.floor(frame / step) * step : frame;
+      if (snapped !== lastDrawn.current || first.current) {
+        engine.frame(snapped / fps, fps, quality);
+        lastDrawn.current = snapped;
+      }
     } catch (err) {
       cancelRender(err);
     }
@@ -67,7 +74,7 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
       first.current = false;
       continueRender(init);
     }
-  }, [engine, frame, fps, quality, init]);
+  }, [engine, frame, fps, quality, init, step]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#000' }}>

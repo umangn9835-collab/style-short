@@ -23,7 +23,8 @@ try {
   const outDir = path.resolve(opt('--out', 'out/stills'));
   fs.mkdirSync(outDir, { recursive: true });
   const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts'), publicDir: path.resolve('public') });
-  const chromiumOptions = { gl: 'angle' };
+  const gl = opt('--gl', process.platform === 'linux' ? 'swangle' : 'angle');
+  const chromiumOptions = { gl };
   const composition = await selectComposition({ serveUrl, id, inputProps, chromiumOptions });
   const t0 = Date.now();
   for (const f of frames) {

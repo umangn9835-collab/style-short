@@ -3,5 +3,6 @@
 import { FilmDef } from '../types';
 import { mill } from './mill';
 import { starterDay, starterNight } from './starter';
+import { frozen } from './frozen';
 
-export const FILMS: FilmDef[] = [mill, starterDay, starterNight];
+export const FILMS: FilmDef[] = [frozen, mill, starterDay, starterNight];

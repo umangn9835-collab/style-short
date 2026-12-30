@@ -27,6 +27,9 @@ export interface CaptionStyle {
   stroke: number; // outline width, px (0: none)
   strokeColor: string;
   shadow: string; // CSS text-shadow
+  popIn?: boolean; // energetic scale pop-in on every new caption group
+  accentRed?: string[]; // words highlighted vivid red (e.g. glowing timers)
+  accentAmber?: string[]; // words highlighted amber-yellow (matching hero hoodie)
 }
 
 export interface FilmEngine {

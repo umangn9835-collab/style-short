@@ -59,27 +59,47 @@ export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }
   const { fps, height } = useVideoConfig();
   const t = frame / fps;
   const gs = React.useMemo(() => groups(words, c.words, c.minHold), [words, c.words, c.minHold]);
-  let shown: string | null = null;
+  let active: Group | null = null;
   for (let i = 0; i < gs.length; i++) {
     const on = gs[i].s - c.lead;
     const off = i + 1 < gs.length ? Math.max(gs[i + 1].s - c.lead, gs[i].e) : gs[i].e + 0.6;
-    if (t >= on && t < off) shown = gs[i].text;
+    if (t >= on && t < off) active = gs[i];
   }
-  if (!shown) return null;
+  if (!active) return null;
+
+  // Bouncy pop-in scale (110ms) when popIn is enabled
+  let popScale = 1;
+  if (c.popIn) {
+    const dt = Math.max(0, t - (active.s - c.lead));
+    const u = Math.min(1, dt / 0.13);
+    popScale = u < 0.55 ? 0.72 + (u / 0.55) * 0.40 : 1.12 - ((u - 0.55) / 0.45) * 0.12;
+  }
+
+  const redSet = new Set((c.accentRed ?? []).map((x) => x.toUpperCase()));
+  const amberSet = new Set((c.accentAmber ?? []).map((x) => x.toUpperCase()));
+  const tokens = active.text.split(' ');
+  const pickColor = (tok: string) => {
+    const clean = tok.replace(/^[.,!?;:—"“”]+|[.,!?;:—"“”]+$/g, '').toUpperCase();
+    if (redSet.has(clean)) return '#ff3848';
+    if (amberSet.has(clean)) return '#ffcc2b';
+    return c.color;
+  };
+
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
       <div
         style={{
           position: 'absolute',
-          left: 40,
-          right: 40,
+          left: 36,
+          right: 36,
           top: height * c.y,
-          transform: 'translateY(-50%)',
+          transform: `translateY(-50%) scale(${popScale.toFixed(3)})`,
           textAlign: 'center',
           fontFamily: c.font,
           fontWeight: c.weight,
           fontSize: c.size,
-          letterSpacing: c.font === 'CapSans' ? '-0.015em' : '0.005em',
+          lineHeight: 1.06,
+          letterSpacing: c.font === 'CapSans' ? '-0.02em' : '0.005em',
           color: c.color,
           WebkitTextStroke: c.stroke ? `${c.stroke}px ${c.strokeColor}` : undefined,
           paintOrder: 'stroke fill',
@@ -87,7 +107,14 @@ export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }
           whiteSpace: c.words > 1 ? 'nowrap' : undefined,
         }}
       >
-        {shown}
+        {c.accentRed || c.accentAmber
+          ? tokens.map((tok, i) => (
+              <span key={i} style={{ color: pickColor(tok) }}>
+                {i > 0 ? ' ' : ''}
+                {tok}
+              </span>
+            ))
+          : active.text}
       </div>
     </AbsoluteFill>
   );

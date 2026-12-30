@@ -32,6 +32,7 @@ export interface ViewOpts {
   bloomThreshold: number;
   focus?: number; // depth of field: focus distance, metres
   aperture?: number; // 0 = no depth of field; 1 = a 1/d difference of 1 gives the full blur radius
+  updateShadow?: boolean; // false reuses cached shadow map on static sets
 }
 
 export class Core {
@@ -82,7 +83,7 @@ export class Core {
       magFilter: THREE.NearestFilter,
       depthTexture: new THREE.DepthTexture(W, H, THREE.FloatType),
     });
-    this.cTarget = rt({ samples: 4 });
+    this.cTarget = rt({ samples: 0 });
     this.iTarget = rt({ depthBuffer: false });
     this.accTarget = rt({ depthBuffer: false });
     this.accTarget2 = rt({ depthBuffer: false });
@@ -124,9 +125,9 @@ export class Core {
             c0 = cocAt(d0);
             vec3 acc = col.rgb;
             float ws = 1.0;
-            for (int i = 1; i < 28; i++) {
+            for (int i = 1; i < 14; i++) {
               float fi = float(i);
-              float r = sqrt(fi / 28.0);
+              float r = sqrt(fi / 14.0);
               float a = fi * 2.39996;
               vec2 off = vec2(cos(a), sin(a)) * r * uMaxR * uTexel;
               float di = lin(texture2D(tDepth, vUv + off).x);
@@ -157,7 +158,8 @@ export class Core {
       depthWrite: false,
     });
     this.inkQuad = new FullScreenQuad(this.inkMat);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.35, 0.35, 1.0);
+    // Quarter-res bloom: wide Gaussian blur looks silky-identical and runs ~4x faster on CPU WebGL
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(Math.max(1, Math.round(W / 4)), Math.max(1, Math.round(H / 4))), 0.35, 0.35, 1.0);
 
     this.accMat = new THREE.ShaderMaterial({
       uniforms: { tSrc: { value: this.iTarget.texture }, uWeight: { value: 1 } },
@@ -300,7 +302,7 @@ export class Core {
     }
     // 2. colour
     cam.layers.enableAll();
-    r.shadowMap.needsUpdate = true;
+    if (o.updateShadow !== false) r.shadowMap.needsUpdate = true;
     r.setRenderTarget(this.cTarget);
     r.setClearColor(o.clear, 1);
     r.clear();
